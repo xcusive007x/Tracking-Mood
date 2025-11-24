@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Mood Tracker</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --font-color: #333;
+            --primary-color: #4a90e2;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--font-color);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        h1, h2 {
+            color: var(--primary-color);
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .mood-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        textarea {
+            padding: 0.75rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .mood-selection {
+            display: flex;
+            justify-content: space-around;
+            padding: 1rem 0;
+        }
+
+        .mood-option input[type="radio"] {
+            display: none;
+        }
+
+        .mood-option label {
+            font-size: 2.5rem;
+            cursor: pointer;
+            transition: transform 0.2s ease-in-out;
+            filter: grayscale(80%);
+            opacity: 0.7;
+        }
+
+        .mood-option label:hover {
+            transform: scale(1.2);
+            filter: grayscale(0);
+            opacity: 1;
+        }
+
+        .mood-option input[type="radio"]:checked + label {
+            transform: scale(1.2);
+            filter: grayscale(0);
+            opacity: 1;
+        }
+
+        .submit-btn {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            align-self: flex-end;
+        }
+
+        .submit-btn:hover {
+            background-color: #357abd;
+        }
+
+        #mood-list {
+            list-style-type: none;
+            padding: 0;
+            margin-top: 2rem;
+        }
+
+        .mood-item {
+            background-color: #f9f9f9;
+            border: 1px solid #eee;
+            border-left: 5px solid var(--primary-color);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mood-item-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.2rem;
+        }
+
+        .mood-item-header .mood-emoji {
+            font-size: 2rem;
+        }
+
+        .mood-item-header .user-name {
+            font-weight: bold;
+        }
+
+        .mood-item .comment {
+            margin-top: 0.5rem;
+            font-style: italic;
+            color: #555;
+        }
+
+        .mood-item .timestamp {
+            font-size: 0.8rem;
+            color: #777;
+            margin-top: 0.5rem;
+            align-self: flex-end;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Team Mood Tracker</h1>
+
+        <form class="mood-form" id="moodForm">
+            <div class="form-group">
+                <label for="userName">Your Name</label>
+                <input type="text" id="userName" placeholder="Enter your name" required>
+            </div>
+
+            <div class="form-group">
+                <label>How are you feeling today?</label>
+                <div class="mood-selection">
+                    <div class="mood-option"><input type="radio" id="happy" name="mood" value="😊" required><label for="happy">😊</label></div>
+                    <div class="mood-option"><input type="radio" id="neutral" name="mood" value="😐"><label for="neutral">😐</label></div>
+                    <div class="mood-option"><input type="radio" id="sad" name="mood" value="😔"><label for="sad">😔</label></div>
+                    <div class="mood-option"><input type="radio" id="excited" name="mood" value="🤩"><label for="excited">🤩</label></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="comment">Any comments? (Optional)</label>
+                <textarea id="comment" rows="3" placeholder="e.g., 'Excited about the new project!'"></textarea>
+            </div>
+
+            <button type="submit" class="submit-btn">Submit Mood</button>
+        </form>
+
+        <section class="mood-log">
+            <h2>Recent Moods</h2>
+            <ul id="moodList">
+                <!-- Mood entries will be dynamically inserted here -->
+            </ul>
+        </section>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const moodForm = document.getElementById('moodForm');
+            const moodList = document.getElementById('moodList');
+            const userNameInput = document.getElementById('userName');
+            const STORAGE_KEY = 'teamMoods';
+
+            // Load moods from localStorage on page load
+            const moods = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+            const renderMoods = () => {
+                moodList.innerHTML = '';
+                moods.forEach(moodEntry => {
+                    const li = document.createElement('li');
+                    li.className = 'mood-item';
+                    li.innerHTML = `
+                        <div class="mood-item-header">
+                            <span class="mood-emoji">${moodEntry.mood}</span>
+                            <span class="user-name">${moodEntry.name}</span>
+                        </div>
+                        ${moodEntry.comment ? `<p class="comment">"${moodEntry.comment}"</p>` : ''}
+                        <span class="timestamp">${new Date(moodEntry.timestamp).toLocaleString()}</span>
+                    `;
+                    moodList.prepend(li);
+                });
+            };
+
+            moodForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const name = userNameInput.value.trim();
+                const selectedMood = document.querySelector('input[name="mood"]:checked');
+                const comment = document.getElementById('comment').value.trim();
+
+                if (!name || !selectedMood) {
+                    alert('Please enter your name and select a mood.');
+                    return;
+                }
+
+                const newMoodEntry = {
+                    name: name,
+                    mood: selectedMood.value,
+                    comment: comment,
+                    timestamp: new Date().toISOString()
+                };
+
+                moods.push(newMoodEntry);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(moods));
+                
+                renderMoods();
+
+                // Clear the form for the next entry, but keep the name
+                selectedMood.checked = false;
+                document.getElementById('comment').value = '';
+            });
+
+            // Initial render
+            renderMoods();
+        });
+    </script>
+
+</body>
+</html>

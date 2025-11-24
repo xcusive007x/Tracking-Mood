@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Mood Tracker AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gray: { 900: '#121212', 800: '#1E1E1E', 700: '#2D2D2D' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1c2c 0%, #0d0e15 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-anim { transition: all 0.2s ease; }
+        .btn-anim:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="text-gray-100 font-sans flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full glass-panel rounded-2xl p-8 shadow-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500 mb-2">
+                <i class="fa-solid fa-robot mr-2 text-white"></i>Mood Tracker
+            </h1>
+            <p class="text-gray-400 text-sm">How is the team feeling today?</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mb-8">
+            <button onclick="logMood('happy')" class="btn-anim flex flex-col items-center justify-center p-4 rounded-xl bg-gray-800 hover:bg-green-900/30 border border-gray-700 hover:border-green-500 group">
+                <i class="fa-solid fa-face-smile text-3xl text-green-400 mb-2 group-hover:text-green-300"></i>
+                <span class="text-xs text-gray-300">Happy</span>
+            </button>
+            
+            <button onclick="logMood('neutral')" class="btn-anim flex flex-col items-center justify-center p-4 rounded-xl bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-gray-500 group">
+                <i class="fa-solid fa-face-meh text-3xl text-gray-400 mb-2 group-hover:text-gray-200"></i>
+                <span class="text-xs text-gray-300">Focus</span>
+            </button>
+            
+            <button onclick="logMood('stressed')" class="btn-anim flex flex-col items-center justify-center p-4 rounded-xl bg-gray-800 hover:bg-red-900/30 border border-gray-700 hover:border-red-500 group">
+                <i class="fa-solid fa-face-tired text-3xl text-red-400 mb-2 group-hover:text-red-300"></i>
+                <span class="text-xs text-gray-300">Stressed</span>
+            </button>
+        </div>
+
+        <div id="quote-box" class="hidden mb-8 p-4 rounded-lg bg-gray-800/50 border-l-4 border-blue-500 animate-pulse">
+            <p id="quote-text" class="text-lg italic text-gray-200">Select a mood to get a vibe check.</p>
+        </div>
+
+        <div class="border-t border-gray-700 pt-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">Recent Vibes</h3>
+                <button onclick="clearHistory()" class="text-xs text-red-400 hover:text-red-300 hover:underline">Clear</button>
+            </div>
+            <ul id="history-list" class="space-y-3">
+                <li class="text-center text-gray-500 text-sm py-2">No data yet.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 1. Data Configuration
+        const quotes = {
+            happy: [
+                "Keep that momentum going! 🚀",
+                "Your energy is contagious to the team.",
+                "Great work! Remember to celebrate small wins."
+            ],
+            neutral: [
+                "Deep work mode activated. 🧠",
+                "Stay consistent, stay sharp.",
+                "Focus on the process, not just the outcome."
+            ],
+            stressed: [
+                "Take a 5-minute walk. Seriously. 🌿",
+                "It's okay to ask for help. We are a team.",
+                "Breathe. One bug at a time."
+            ]
+        };
+
+        const icons = {
+            happy: '<i class="fa-solid fa-face-smile text-green-400"></i>',
+            neutral: '<i class="fa-solid fa-face-meh text-gray-400"></i>',
+            stressed: '<i class="fa-solid fa-face-tired text-red-400"></i>'
+        };
+
+        // 2. Core Functions
+        function logMood(mood) {
+            // Generate Quote
+            const randomQuote = quotes[mood][Math.floor(Math.random() * quotes[mood].length)];
+            displayQuote(randomQuote, mood);
+
+            // Save to LocalStorage
+            const entry = {
+                mood: mood,
+                timestamp: new Date().toISOString(),
+                id: Date.now()
+            };
+            
+            const history = getHistory();
+            history.unshift(entry); // Add to top
+            localStorage.setItem('moodHistory', JSON.stringify(history.slice(0, 5))); // Keep only last 5
+            
+            renderHistory();
+        }
+
+        function displayQuote(text, mood) {
+            const box = document.getElementById('quote-box');
+            const quoteText = document.getElementById('quote-text');
+            
+            box.className = `mb-8 p-4 rounded-lg border-l-4 animate-fade-in ${
+                mood === 'happy' ? 'bg-green-900/20 border-green-500' :
+                mood === 'stressed' ? 'bg-red-900/20 border-red-500' :
+                'bg-gray-800/50 border-gray-500'
+            }`;
+            
+            box.classList.remove('hidden');
+            quoteText.innerText = `"${text}"`;
+        }
+
+        function getHistory() {
+            const stored = localStorage.getItem('moodHistory');
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function renderHistory() {
+            const history = getHistory();
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+
+            if (history.length === 0) {
+                list.innerHTML = '<li class="text-center text-gray-500 text-sm py-2">No data yet.</li>';
+                return;
+            }
+
+            history.forEach(item => {
+                const date = new Date(item.timestamp);
+                const timeString = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between bg-gray-800/40 p-3 rounded-lg border border-gray-700/50';
+                li.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        ${icons[item.mood]}
+                        <span class="capitalize text-sm text-gray-300">${item.mood}</span>
+                    </div>
+                    <span class="text-xs text-gray-500 font-mono">${timeString}</span>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('moodHistory');
+            renderHistory();
+            document.getElementById('quote-box').classList.add('hidden');
+        }
+
+        // 3. Init
+        document.addEventListener('DOMContentLoaded', renderHistory);
+    </script>
+</body>
+</html>
